@@ -2,7 +2,7 @@
 // site, read left to right. Each approval is a node: filled for a public vote,
 // open for a decision made without one. That encoding is the headline, so the
 // key above the tracks is the only legend.
-//   Phase 1: three approvals in parallel, fanning into a bracket.
+//   Phase 1: three approvals in parallel, then one fat arrow to construction.
 //   Phases 2-3: the moratorium (a hatched span with its dates), then the
 //   approvals in order, ending with one city official. That node carries the
 //   graphic's one annotation.
@@ -30,13 +30,13 @@ export default async function draw(ctx) {
     r.detail ? h('p', { class: 'ap-detail', text: r.detail }) : null,
     r.status ? h('p', { class: 'ap-detail', text: r.status }) : null);
 
-  // Phase 1: parallel. Three nodes stacked, joined by a bracket, then the end.
+  // Phase 1: parallel. Three nodes stacked, then one fat arrow to the end.
   const p1 = rows.filter((r) => r.lane === 'phase1');
   const phase1 = h('section', { class: 'ap-track ap-track--p1' },
     h('h4', { class: 'ap-track__title' }, 'Phase 1 ', h('span', { text: '22 acres north of the canal, approved in December 2025. It still needs all three, in any order.' })),
     h('div', { class: 'ap-fan' },
       h('ol', { class: 'ap-par' }, p1.map((r) => h('li', { class: 'ap-item' }, node(r), label(r)))),
-      h('span', { class: 'ap-bracket', 'aria-hidden': 'true' }),
+      h('span', { class: 'ap-arrow', 'aria-hidden': 'true' }),
       h('p', { class: 'ap-end', text: 'Construction' })));
 
   // Phases 2-3: the moratorium span, then the approvals in order.
@@ -74,28 +74,4 @@ export default async function draw(ctx) {
       h('span', { class: 'ap-key__item' }, h('span', { class: 'ap-node' }), 'Decided without one')),
     phase1, phases23);
   ctx.flagDrafts();
-
-  // Every line in the bracket is placed from the nodes' measured centers, so the
-  // stubs, the bracket's ends and the outgoing line meet exactly, however the
-  // labels wrap. The outgoing line leaves level with the middle node, so the
-  // three stubs read as one join, not a line that just misses one of them.
-  const fan = ctx.$('.ap-fan'), bracket = ctx.$('.ap-bracket'), items = ctx.$$('.ap-par .ap-item');
-  const layout = () => {
-    const fanTop = fan.getBoundingClientRect().top;
-    const ys = items.map((item) => {
-      const n = item.querySelector('.ap-node').getBoundingClientRect();
-      const y = n.top + n.height / 2;
-      item.style.setProperty('--stub', `${y - item.getBoundingClientRect().top - 1}px`); // a 2px line centered on y
-      return y - fanTop;
-    });
-    const top = ys[0], bottom = ys[ys.length - 1];
-    const mid = ys.length % 2 ? ys[(ys.length - 1) / 2] : (top + bottom) / 2;
-    bracket.style.top = `${top - 1}px`;
-    bracket.style.height = `${bottom - top + 2}px`;
-    bracket.style.setProperty('--arm', `${mid - top}px`);
-    fan.style.setProperty('--mid', `${mid}px`);
-  };
-  ctx.onResize(layout);
-  // Labels rewrap when the web font arrives; place the lines again then.
-  ctx.fontsReady().then(layout);
 }

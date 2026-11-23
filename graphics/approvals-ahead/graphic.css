@@ -24,16 +24,16 @@
 .ap-detail { margin: 3px 0 0; font: var(--type-small); font-size: 12px; color: var(--muted); }
 .ap-end { margin: 0; font: 700 12.5px/1.2 var(--sans); color: var(--muted); white-space: nowrap; }
 
-/* Phase 1: nodes stacked, a bracket joining them on the right, then the end
-   of the track. graphic.js measures the nodes and sets --stub, --arm and --mid, so every line meets. */
-.ap-fan { position: relative; padding-right: 130px; }
+/* Phase 1: nodes stacked, then one fat arrow on the right, centered on the
+   stack, pointing to the end of the track. */
+.ap-fan { position: relative; padding-right: 140px; }
 .ap-par { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
 .ap-par .ap-item { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 10px; align-items: start; position: relative; }
-/* A stub from each item's node line into the bracket. */
-.ap-par .ap-item::after { content: ''; position: absolute; right: -24px; top: var(--stub, 7px); width: 14px; border-top: 2px solid var(--ink); }
-.ap-bracket { position: absolute; right: 104px; width: 0; border-right: 2px solid var(--ink); }
-.ap-bracket::after { content: ''; position: absolute; left: 0; top: var(--arm, 50%); width: 14px; border-top: 2px solid var(--ink); }
-.ap-fan .ap-end { position: absolute; right: 0; width: 88px; top: var(--mid, 50%); transform: translateY(-50%); }
+.ap-arrow {
+  position: absolute; right: 96px; top: 50%; width: 34px; height: 26px; transform: translateY(-50%); background: var(--ink);
+  clip-path: polygon(0 30%, 55% 30%, 55% 0, 100% 50%, 55% 100%, 55% 70%, 0 70%);
+}
+.ap-fan .ap-end { position: absolute; right: 0; width: 88px; top: 50%; transform: translateY(-50%); }
 
 /* Phases 2-3: a vertical track on phones. */
 .ap-seq { list-style: none; margin: 0; padding: 0; position: relative; }

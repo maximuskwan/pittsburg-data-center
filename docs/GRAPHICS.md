@@ -161,7 +161,7 @@ To flag anything unconfirmed, wrap it in `<mark class="tk">`, or add a `tk` note
 ### 7. Approvals still ahead
 
 - The graphic has one track for each part of the site. Each approval is a node. A filled node is a public vote. An open node is a decision without one. This distinction is the headline's claim and the only legend.
-- Phase 1's three approvals fan into a bracket because they happen in parallel.
+- Phase 1's three approvals are stacked, with one fat arrow pointing right to construction, because they happen in parallel.
 - Phases 2–3 run in order: left to right in wide frames, top to bottom on phones. They start with the moratorium, shown as a hatched span with its dates.
 - The canal crossing is three steps, in order:
   1. The water district board's consent, which is a public vote.
