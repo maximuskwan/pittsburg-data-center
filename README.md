@@ -119,6 +119,30 @@ The recorder writes the following files:
 - `kit/media/intro-captioned.mp4` and `kit/media/intro-captioned.webm`
 - `kit/media/hero.jpg`, which is drone photo 02
 
+### Record a sharper version
+
+The normal recording is 1920 × 1080, which looks soft on 27-inch monitors and Retina laptop screens. To make sharper copies, run:
+
+```bash
+npm run record -- --hd
+```
+
+The `--hd` flag keeps the same 1920 × 1080 page layout but renders every frame at twice the pixel density (3840 × 2160). The camera moves, label sizes, and framing match the normal video exactly. Only the sharpness changes. It writes new files next to the normal ones and doesn't replace or change any existing file:
+
+- `media/intro-hd.webm` and `media/intro-hd.mp4`, at 2560 × 1440
+- `kit/media/intro-captioned-hd.webm` and `kit/media/intro-captioned-hd.mp4`, at 2560 × 1440
+
+To also keep the full 3840 × 2160 render as `media/intro-4k.mp4`, add `--master`. That file is large, so don't commit it to GitHub.
+
+A sharp recording takes about three to four times as long as a normal one. On a page, list the WebM first so browsers that can play it use the smaller file:
+
+```html
+<video autoplay muted loop playsinline>
+  <source src="media/intro-hd.webm" type="video/webm">
+  <source src="media/intro-hd.mp4" type="video/mp4">
+</video>
+```
+
 ## How the site and model are built
 
 - **Outline and canal split.** Traced from Attachments 1 and 2 of the city's Notice of Preparation (NOP), dated Feb. 28, 2024. The trace is within 2% of the NOP's acreage: 21.6 of 22.05 acres north of the canal, and 53.7 of 54.33 acres south of it. `tools/trace-site.py` does the tracing.
