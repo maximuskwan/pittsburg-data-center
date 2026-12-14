@@ -3,6 +3,18 @@
 //   npm run record              → media/intro.mp4/.webm (no text), media/stills/*.jpg,
 //                                 kit/media/intro-captioned.mp4 (chapter text burned in)
 //   npm run record -- --quick   → half-size, no captioned version (fast check)
+//   npm run record -- --hd      → sharp copies for large and Retina screens, saved NEXT TO
+//                                 the normal files (nothing existing is replaced):
+//                                 media/intro-hd.webm/.mp4 (2560×1440),
+//                                 kit/media/intro-captioned-hd.webm/.mp4 (2560×1440)
+//   npm run record -- --hd --master
+//                               → also keeps the full 3840×2160 render as
+//                                 media/intro-4k.mp4 (large; for archiving or re-editing)
+//
+// --hd keeps the same 1920×1080 page layout but renders at deviceScaleFactor 2
+// (3840×2160 pixels per frame), so camera moves, label sizes and framing match the
+// normal video exactly; only the sharpness changes. Expect it to take roughly 3–4×
+// as long as a normal recording. Stills and hero.jpg are left alone.
 //
 // It drives the page with a virtual clock and screenshots every frame, so the
 // result is smooth no matter how slow the computer is. Needs ffmpeg installed
@@ -24,8 +36,15 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = new Set(process.argv.slice(2));
 const quick = args.has('--quick');
 const offline = args.has('--offline'); // testing without internet: local layers only
-const W = quick ? 960 : 1920;
+const hd = args.has('--hd');
+const master = hd && args.has('--master');
+const W = quick ? 960 : 1920; // page layout size (CSS pixels)
 const H = quick ? 540 : 1080;
+const SCALE = hd ? 2 : 1; // device pixels per CSS pixel; the layout itself is unchanged
+// Web size for --hd: 2560×1440 (half that with --quick). Sharp on 27-inch monitors and
+// laptop Retina screens without the file size of a full 4K encode.
+const WEB_W = quick ? 1280 : 2560;
+const WEB_H = quick ? 720 : 1440;
 const FPS = 30;
 const FRAME_MS = 1000 / FPS;
 const HOLD_MS = 2200; // how long each chapter rests after its camera move
@@ -44,7 +63,7 @@ const browser = await chromium.launch({
 });
 
 async function record({ captions, framesDir, stillsDir }) {
-  const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+  const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: SCALE });
   page.on('pageerror', (e) => console.error('page error:', e.message));
   // Freeze time: the page only moves forward when we advance it one frame at a time.
   await page.clock.install({ time: 0 });
@@ -97,29 +116,65 @@ function encode(framesDir, outBase) {
   ffmpeg(...input, '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '34', '-row-mt', '1', '-an', `${outBase}.webm`);
 }
 
-try {
-  mkdirSync(join(root, 'media/stills'), { recursive: true });
-  mkdirSync(join(root, 'kit/media'), { recursive: true });
-
-  console.log(`Recording clean version (${W}×${H})…`);
-  let tmp = mkdtempSync(join(tmpdir(), 'scrolly-'));
-  let secs = await record({ captions: false, framesDir: tmp, stillsDir: join(root, 'media/stills') });
-  encode(tmp, join(root, 'media/intro'));
-  rmSync(tmp, { recursive: true, force: true });
-  console.log(`  → media/intro.mp4, media/intro.webm (${secs.toFixed(1)}s), media/stills/`);
-
-  if (!quick) {
-    console.log('Recording captioned version for republishers…');
-    tmp = mkdtempSync(join(tmpdir(), 'scrolly-'));
-    secs = await record({ captions: true, framesDir: tmp });
-    encode(tmp, join(root, 'kit/media/intro-captioned'));
-    rmSync(tmp, { recursive: true, force: true });
-    console.log('  → kit/media/intro-captioned.mp4 / .webm');
+// --hd: scale the 3840×2160 frames down to the web size with a sharp (Lanczos) filter.
+// The WebM (VP9) is the main file: browsers that can play it take it first, and it is
+// much smaller. The MP4 (H.264) is the fallback, at a slightly higher CRF to keep its
+// size in check. Lower a CRF for more detail; raise it for a smaller file.
+function encodeHd(framesDir, outBase, { keepMaster = false } = {}) {
+  const input = ['-framerate', String(FPS), '-i', join(framesDir, '%05d.jpg')];
+  const scale = ['-vf', `scale=${WEB_W}:${WEB_H}:flags=lanczos`];
+  ffmpeg(...input, ...scale, '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '33', '-row-mt', '1', '-tile-columns', '2', '-an', `${outBase}.webm`);
+  ffmpeg(...input, ...scale, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '23', '-preset', 'slow', '-movflags', '+faststart', '-an', `${outBase}.mp4`);
+  if (keepMaster) {
+    ffmpeg(...input, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'slow', '-movflags', '+faststart', '-an', join(root, 'media/intro-4k.mp4'));
   }
+}
 
-  // The lead image for republishers: the drone photo from the 'photo-homes' chapter.
-  copyFileSync(join(root, 'media/photos/drone-02.jpg'), join(root, 'kit/media/hero.jpg'));
-  console.log('  → kit/media/hero.jpg');
+try {
+  if (hd) {
+    // Sharp copies only. They have their own names, so the normal intro.mp4/.webm,
+    // the captioned video, the stills and hero.jpg are not touched.
+    console.log(`Recording sharp version (${W}×${H} layout at ${SCALE}× = ${W * SCALE}×${H * SCALE})…`);
+    let tmp = mkdtempSync(join(tmpdir(), 'scrolly-hd-'));
+    let secs = await record({ captions: false, framesDir: tmp });
+    encodeHd(tmp, join(root, 'media/intro-hd'), { keepMaster: master });
+    rmSync(tmp, { recursive: true, force: true });
+    console.log(`  → media/intro-hd.webm, media/intro-hd.mp4 (${WEB_W}×${WEB_H}, ${secs.toFixed(1)}s)`);
+    if (master) console.log(`  → media/intro-4k.mp4 (${W * SCALE}×${H * SCALE})`);
+
+    if (!quick) {
+      console.log('Recording sharp captioned version for republishers…');
+      mkdirSync(join(root, 'kit/media'), { recursive: true });
+      tmp = mkdtempSync(join(tmpdir(), 'scrolly-hd-'));
+      secs = await record({ captions: true, framesDir: tmp });
+      encodeHd(tmp, join(root, 'kit/media/intro-captioned-hd'));
+      rmSync(tmp, { recursive: true, force: true });
+      console.log('  → kit/media/intro-captioned-hd.webm / .mp4');
+    }
+  } else {
+    mkdirSync(join(root, 'media/stills'), { recursive: true });
+    mkdirSync(join(root, 'kit/media'), { recursive: true });
+
+    console.log(`Recording clean version (${W}×${H})…`);
+    let tmp = mkdtempSync(join(tmpdir(), 'scrolly-'));
+    let secs = await record({ captions: false, framesDir: tmp, stillsDir: join(root, 'media/stills') });
+    encode(tmp, join(root, 'media/intro'));
+    rmSync(tmp, { recursive: true, force: true });
+    console.log(`  → media/intro.mp4, media/intro.webm (${secs.toFixed(1)}s), media/stills/`);
+
+    if (!quick) {
+      console.log('Recording captioned version for republishers…');
+      tmp = mkdtempSync(join(tmpdir(), 'scrolly-'));
+      secs = await record({ captions: true, framesDir: tmp });
+      encode(tmp, join(root, 'kit/media/intro-captioned'));
+      rmSync(tmp, { recursive: true, force: true });
+      console.log('  → kit/media/intro-captioned.mp4 / .webm');
+    }
+
+    // The lead image for republishers: the drone photo from the 'photo-homes' chapter.
+    copyFileSync(join(root, 'media/photos/drone-02.jpg'), join(root, 'kit/media/hero.jpg'));
+    console.log('  → kit/media/hero.jpg');
+  }
 } finally {
   await browser.close();
   server.close();
