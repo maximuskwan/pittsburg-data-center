@@ -119,6 +119,23 @@ The recorder writes the following files:
 - `kit/media/intro-captioned.mp4` and `kit/media/intro-captioned.webm`
 - `kit/media/hero.jpg`, which is drone photo 02
 
+### Record a vertical video for Instagram Reels
+
+To make a portrait video for Instagram Reels, TikTok and YouTube Shorts, run:
+
+```bash
+npm run record -- --reel
+```
+
+The recorder writes new files and doesn't replace or change any existing file:
+
+- `media/intro-reel.mp4`: 1080 × 1920, 30 fps, H.264 with a silent AAC audio track, about 90 seconds
+- `media/intro-reel-cover.jpg`: the title frame, to use as the Reel's cover image
+
+The reel uses the site's phone layout and framing. Each chapter's text is burned in, one paragraph at a time, in a box that stays clear of Instagram's top bar, bottom caption and side buttons. Each paragraph stays up long enough to read, so text-heavy chapters run longer than in the normal video. The reel ends on a card that points to the full story and credits the map, imagery and photos, because the map corner and photo footers aren't in the video.
+
+To change the reading pace, edit `READ_BASE_MS` and `READ_MS_PER_WORD` in `tools/record.mjs`. To change the end card, edit the `if (reel)` block near the end of `record()`.
+
 ### Record a sharper version
 
 The normal recording is 1920 × 1080, which looks soft on 27-inch monitors and Retina laptop screens. To make sharper copies, run:

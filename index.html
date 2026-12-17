@@ -34,6 +34,7 @@
       else if (q.has('static') || reduce || narrowFrame) c.add('static');
       if (q.has('record')) c.add('record');
       if (q.get('captions') === '1') c.add('captions');
+      if (q.get('reel') === '1') c.add('reel');
       if (framed) c.add('framed');
     })();
   </script>
