@@ -632,6 +632,9 @@ async function buildInteractive() {
     const w = map.getContainer().clientWidth;
     const h = map.getContainer().clientHeight;
     if (recording) {
+      // Portrait reel: keep the subject in the upper middle, clear of Instagram's
+      // top bar and of the caption box near the bottom.
+      if (root.classList.contains('reel')) return { top: Math.round(h * 0.13), bottom: Math.round(h * 0.46), left: 30, right: 30 };
       // Clean video: frame the subject in the middle. Captioned: leave room for the caption at lower left.
       return root.classList.contains('captions')
         ? { top: 60, bottom: 60, left: Math.round(w * 0.42), right: 60 }
